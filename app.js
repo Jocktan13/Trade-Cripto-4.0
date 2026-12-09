@@ -77,25 +77,35 @@ function render(tr,C){
  h+='</table><div class="info">'+(exp>0?'Expectativa positiva neste período, mas valide em outro período antes de usar dinheiro real.':'⚠️ Expectativa NEGATIVA: com estes parâmetros, o sistema perde dinheiro depois das taxas. Não opere ao vivo.')+
  ' Entrada na abertura da vela seguinte, tendência HTF só de velas já fechadas, VWAP diário, stop antes do alvo se caírem na mesma vela.</div>';
  bt.innerHTML=h}
-function push(t,m){var tp=ntfy.value.trim();if(!tp)return;fetch('https://ntfy.sh/'+encodeURIComponent(tp),{method:'POST',headers:{'Title':t},body:m}).catch(function(){})}
+function push(t,m,tag){var tp=ntfy.value.trim();if(!tp)return;fetch('https://ntfy.sh/'+encodeURIComponent(tp),{method:'POST',headers:{'Title':t,'Tags':tag||'dart','Priority':'high'},body:m}).catch(function(){})}
 function beep(){try{var A=window.AudioContext||window.webkitAudioContext,c=new A(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();o.stop(c.currentTime+.3)}catch(e){}}
+function fmt(v){return v>=100?v.toFixed(2):v>=1?v.toFixed(4):v.toPrecision(5)}
 async function radarCiclo(){
- if(rodando)return;rodando=true;var C=cfg(),linhas=[];
+ if(rodando)return;rodando=true;var C=cfg(),cards='',semSinal='',nSig=0;
  try{var lista=BASE.filter(function(s){return sel[s]});
-  for(var k=0;k<lista.length;k++){var s=lista[k],v5=await kl(s,'5m',1000,Date.now()-3*864e5);if(!v5||v5.length<300)continue;
+  for(var k=0;k<lista.length;k++){var s=lista[k],nome=s.replace('USDT',''),v5=await kl(s,'5m',1000,Date.now()-3*864e5);if(!v5||v5.length<300)continue;
    v5.pop();
    var P=prep(v5),i=v5.length-1,g=gatilho(v5,P,i,C.modo);
-   if(g){var d=g.mr*C.smin,ent=v5[i].c,dp=d/ent,riscoUSD=C.banca*C.risco/100,pos=riscoUSD/dp,alav=Math.max(1,Math.ceil(pos/C.banca));
+   if(g){nSig++;
+    var long=g.lado===1,d=g.mr*C.smin,ent=v5[i].c,dp=d/ent,riscoUSD=C.banca*C.risco/100,pos=riscoUSD/dp,alav=Math.max(1,Math.ceil(pos/C.banca));
     var st=ent-g.lado*d,al=ent+g.lado*d*C.rr,custoR=C.custo/dp;
-    var txt=s.replace('USDT','')+' '+(g.lado===1?'LONG':'SHORT')+' '+g.setup+'\nEntrada ~'+ent+' Stop '+st.toPrecision(6)+' Alvo '+al.toPrecision(6)+'\nPosição US\( '+pos.toFixed(0)+' (alav ~'+alav+'x) Risco US\) '+riscoUSD.toFixed(2)+'\nCusto = '+custoR.toFixed(2)+'R';
-    linhas.push(txt);
-    if(ultAlerta[s]!==v5[i].t){ultAlerta[s]=v5[i].t;beep();push('Sinal '+s,txt)}}
-   else linhas.push(s.replace('USDT','')+': sem sinal')}
-  radar.innerHTML=linhas.join('<br><br>').replace(/\n/g,'<br>')+'<div class="info">Atualizado '+new Date().toLocaleTimeString()+'</div>'}
+    var hora=new Date(v5[i].t+3e5).toLocaleTimeString().slice(0,5);
+    cards+='<div class="sig '+(long?'sig-long':'sig-short')+'">'+
+     '<div class="sig-tit">'+(long?'🟢 LONG (COMPRA / ALTA)':'🔴 SHORT (VENDA / BAIXA)')+' • '+nome+'</div>'+
+     '<div>'+g.setup+' • vela fechada às '+hora+'</div>'+
+     '<div class="sig-grid"><div><b>ENTRADA</b>'+fmt(ent)+'</div><div><b>STOP</b>'+fmt(st)+'</div><div><b>ALVO</b>'+fmt(al)+'</div></div>'+
+     '<div>Posição: US\( '+pos.toFixed(0)+' • alavancagem ~'+alav+'x • risco US\) '+riscoUSD.toFixed(2)+'</div>'+
+     '<div class="info">Custo de taxas = '+custoR.toFixed(2)+'R</div></div>';
+    if(ultAlerta[s]!==v5[i].t){ultAlerta[s]=v5[i].t;beep();
+     push((long?'LONG ':'SHORT ')+nome+' ('+g.setup.replace(/[^\x20-\x7E]/g,'')+')',
+      (long?'COMPRA (ALTA)':'VENDA (BAIXA)')+' '+nome+'\nEntrada ~'+fmt(ent)+'\nStop '+fmt(st)+'\nAlvo '+fmt(al)+'\nPosicao US\( '+pos.toFixed(0)+' (alav ~'+alav+'x)\nRisco US\) '+riscoUSD.toFixed(2),
+      long?'green_circle':'red_circle')}}
+   else semSinal+='<div class="nosig"><b>'+nome+'</b>: sem sinal</div>'}
+  radar.innerHTML=(nSig?cards:'<div class="nosig">Nenhum sinal na última vela fechada.</div>')+semSinal+'<div class="info">Atualizado '+new Date().toLocaleTimeString()+'</div>'}
  finally{rodando=false}}
 function iniciar(){
  try{
-  document.getElementById('ver').innerText='App v3 • rodando '+new Date().toLocaleTimeString();
+  document.getElementById('ver').innerText='App v4 • rodando '+new Date().toLocaleTimeString();
   rodarBacktest().catch(function(e){bt.innerHTML='Erro: '+e.message});
   radarCiclo().catch(function(e){radar.innerHTML='Erro: '+e.message});
   if(!timer)timer=setInterval(function(){radarCiclo().catch(function(){})},30000);
