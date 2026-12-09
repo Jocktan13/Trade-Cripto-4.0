@@ -1,0 +1,13 @@
+body{font-family:sans-serif;background:#0b0e11;color:#eaecef;margin:0;padding:14px;display:flex;flex-direction:column;align-items:center}
+.card{background:#1e2329;border-radius:12px;padding:16px;width:100%;max-width:440px;margin-bottom:12px;box-sizing:border-box}
+h2{margin:0 0 8px;color:#f0b90b;font-size:1rem}
+.inp{padding:8px;border-radius:6px;border:1px solid #2b3139;background:#161a1e;color:#eaecef;width:100%;box-sizing:border-box}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.lbl{font-size:.72rem;color:#848e9c;display:block;margin-bottom:3px}
+.btn{width:100%;padding:12px;border:0;border-radius:8px;background:#f0b90b;font-weight:bold;cursor:pointer;margin-top:6px}
+.coins{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0}
+.c{padding:5px;border:1px solid #2b3139;border-radius:6px;font-size:.74rem;text-align:center;cursor:pointer;color:#848e9c}
+.c.on{border-color:#f0b90b;color:#f0b90b}
+table{width:100%;font-size:.78rem;border-collapse:collapse}td,th{padding:4px;text-align:right}td:first-child,th:first-child{text-align:left}
+.pos{color:#0ecb81}.neg{color:#f6465d}.info{font-size:.74rem;color:#848e9c;line-height:1.4;margin-top:6px}
+.alert{padding:12px;border-radius:8px;background:#161a1e;border:1px solid #2b3139;font-size:.85rem;line-height:1.5}
