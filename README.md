@@ -1,0 +1,1 @@
+# Trade-Cripto-4.0
