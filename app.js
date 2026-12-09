@@ -93,11 +93,13 @@ async function radarCiclo(){
    else linhas.push(s.replace('USDT','')+': sem sinal')}
   radar.innerHTML=linhas.join('<br><br>').replace(/\n/g,'<br>')+'<div class="info">Atualizado '+new Date().toLocaleTimeString()+'</div>'}
  finally{rodando=false}}
-function toggleLive(){var b=document.getElementById('bLive');
- if(timer){clearInterval(timer);timer=null;b.innerText='🔔 Ligar radar ao vivo';radar.innerText='Desligado.'}
- else{beep();radarCiclo();timer=setInterval(radarCiclo,30000);b.innerText='🔕 Desligar radar'}}
+function iniciar(){
+ try{
+  document.getElementById('ver').innerText='App v3 • rodando '+new Date().toLocaleTimeString();
+  rodarBacktest().catch(function(e){bt.innerHTML='Erro: '+e.message});
+  radarCiclo().catch(function(e){radar.innerHTML='Erro: '+e.message});
+  if(!timer)timer=setInterval(function(){radarCiclo().catch(function(){})},30000);
+ }catch(e){document.getElementById('ver').innerText='Erro: '+e.message}
+}
 draw();
-window.addEventListener('load',function(){
-  rodarBacktest();
-  toggleLive();
-});
+iniciar();
