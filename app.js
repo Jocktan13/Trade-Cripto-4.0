@@ -12,12 +12,11 @@ async function kl(s,iv,lim,st,et){
  try{var u='https://data-api.binance.vision/api/v3/klines?symbol='+s+'&interval='+iv+'&limit='+lim+(st?'&startTime='+st:'')+(et?'&endTime='+et:'');
  var r=await fetch(u);if(!r.ok)return null;var j=await r.json();
  return j.map(function(v){return{t:v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4],v:+v[5]}})}catch(e){return null}}
-async function kl5(s,dias){ // pagina até cobrir N dias
+async function kl5(s,dias){
  var fim=Date.now(),ini=fim-dias*864e5,out=[],st=ini;
  while(st<fim){var p=await kl(s,'5m',1000,st);if(!p||!p.length)break;out=out.concat(p);st=p[p.length-1].t+3e5;if(p.length<1000)break}
  return out}
 function ema(arr,per){var k=2/(per+1),e=arr[0],o=[e];for(var i=1;i<arr.length;i++){e=arr[i]*k+e*(1-k);o.push(e)}return o}
-// tendência HTF: agrega 5m em barras fechadas de 'min' minutos
 function htf(v5,min){var ms=min*6e4,b={},ks=[];
  v5.forEach(function(x){var k=Math.floor(x.t/ms);if(!b[k]){b[k]={n:0};ks.push(k)}b[k].n++;b[k].c=x.c});
  var cs=[],ts=[];ks.forEach(function(k){if(b[k].n===ms/3e5){cs.push(b[k].c);ts.push((k+1)*ms)}});
@@ -28,7 +27,6 @@ function prep(v5){var n=v5.length,e9=ema(v5.map(function(x){return x.c}),9),e21=
  for(var i=0;i<n;i++){var d=Math.floor(v5[i].t/864e5);if(d!==dia){dia=d;pv=0;vv=0}
   pv+=(v5[i].h+v5[i].l+v5[i].c)/3*v5[i].v;vv+=v5[i].v;vw.push(vv>0?pv/vv:v5[i].c)}
  return{e9:e9,e21:e21,vw:vw,h15:htf(v5,15),h1:htf(v5,60)}}
-// gatilho na vela i (fechada). Retorna {lado,setup,stopRef} ou null. Só usa dados até i.
 function gatilho(v5,P,i,modo){
  if(i<60)return null;var u=v5[i],sr=0,sv=0,mn=1e99,mx=-1e99;
  for(var j=i-12;j<i;j++){sr+=v5[j].h-v5[j].l;sv+=v5[j].v;if(v5[j].l<mn)mn=v5[j].l;if(v5[j].h>mx)mx=v5[j].h}
@@ -48,7 +46,7 @@ function gatilho(v5,P,i,modo){
 function plano(v5,i,g,C){var ent=v5[i+1]?v5[i+1].o:v5[i].c,d=g.mr*C.smin;
  return{ent:ent,stop:ent-g.lado*d,alvo:ent+g.lado*d*C.rr,d:d}}
 function simula(v5,i,g,C){var p=plano(v5,i,g,C),res=null;
- for(var f=1;f<=C.maxb;f++){var x=v5[i+f];if(!x)return null; // entrada na abertura de i+1, candle i+1 já conta
+ for(var f=1;f<=C.maxb;f++){var x=v5[i+f];if(!x)return null;
   var s=g.lado===1?x.l<=p.stop:x.h>=p.stop,a=g.lado===1?x.h>=p.alvo:x.l<=p.alvo;
   if(s){res=-1;break}if(a){res=C.rr;break}}
  if(res===null){var x2=v5[i+C.maxb];if(!x2)return null;res=g.lado*(x2.c-p.ent)/p.d}
@@ -68,7 +66,7 @@ function render(tr,C){
  var soma=0,w=0,pk=0,dd=0,eq=0,bySet={};
  tr.forEach(function(x){soma+=x.r;if(x.r>0)w++;eq+=x.r;if(eq>pk)pk=eq;if(pk-eq>dd)dd=pk-eq;
   var b=bySet[x.setup]=bySet[x.setup]||{n:0,s:0};b.n++;b.s+=x.r});
- var exp=soma/tr.length,rp=C.risco/100,fin=C.banca*Math.pow(1+0,1);
+ var exp=soma/tr.length,rp=C.risco/100;
  var banca=C.banca;tr.forEach(function(x){banca+=banca*rp*x.r});
  var cl=exp>0?'pos':'neg';
  var h='<table><tr><td>Operações</td><td>'+tr.length+'</td></tr><tr><td>Acerto</td><td>'+(w/tr.length*100).toFixed(1)+'%</td></tr>'+
@@ -85,7 +83,7 @@ async function radarCiclo(){
  if(rodando)return;rodando=true;var C=cfg(),linhas=[];
  try{var lista=BASE.filter(function(s){return sel[s]});
   for(var k=0;k<lista.length;k++){var s=lista[k],v5=await kl(s,'5m',1000,Date.now()-3*864e5);if(!v5||v5.length<300)continue;
-   v5.pop(); // descarta vela em formação: só vela fechada
+   v5.pop();
    var P=prep(v5),i=v5.length-1,g=gatilho(v5,P,i,C.modo);
    if(g){var d=g.mr*C.smin,ent=v5[i].c,dp=d/ent,riscoUSD=C.banca*C.risco/100,pos=riscoUSD/dp,alav=Math.max(1,Math.ceil(pos/C.banca));
     var st=ent-g.lado*d,al=ent+g.lado*d*C.rr,custoR=C.custo/dp;
@@ -99,3 +97,7 @@ function toggleLive(){var b=document.getElementById('bLive');
  if(timer){clearInterval(timer);timer=null;b.innerText='🔔 Ligar radar ao vivo';radar.innerText='Desligado.'}
  else{beep();radarCiclo();timer=setInterval(radarCiclo,30000);b.innerText='🔕 Desligar radar'}}
 draw();
+window.addEventListener('load',function(){
+  rodarBacktest();
+  toggleLive();
+});
