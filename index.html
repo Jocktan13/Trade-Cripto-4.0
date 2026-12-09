@@ -1,6 +1,31 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Futuros 5M v2 • <!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Futuros 5M v2 • Backtest honesto</title>
+<link rel="stylesheet" href="style.css?v=5"></head><body>
+<div class="card"><h2>⚙️ Controle</h2>
+<div class="g2"><div><span class="lbl">Banca (USDT)</span><input id="banca" class="inp" type="number" value="100"></div>
+<div><span class="lbl">Risco por trade (%)</span><input id="risco" class="inp" type="number" step="0.25" value="0.5"></div>
+<div><span class="lbl">Stop mínimo (x amplitude média)</span><input id="smin" class="inp" type="number" step="0.5" value="5"></div>
+<div><span class="lbl">Alvo (R)</span><input id="rr" class="inp" type="number" step="0.5" value="3"></div>
+<div><span class="lbl">Taxa taker (% por lado)</span><input id="fee" class="inp" type="number" step="0.005" value="0.04"></div>
+<div><span class="lbl">Slippage (% por lado)</span><input id="slip" class="inp" type="number" step="0.005" value="0.02"></div>
+<div><span class="lbl">Dias de backtest</span><input id="dias" class="inp" type="number" value="14" min="1" max="30"></div>
+<div><span class="lbl">Saída por tempo (velas)</span><input id="maxb" class="inp" type="number" value="72"></div>
+<div><span class="lbl">Perda máx. do dia (R)</span><input id="stopdia" class="inp" type="number" value="3"></div>
+<div><span class="lbl">Filtro</span><select id="modo" class="inp"><option value="both">1H + 15M</option><option value="1h">Só 1H</option></select></div></div>
+<input id="ntfy" class="inp" placeholder="Tópico ntfy (use nome longo e aleatório)">
+<span class="lbl" style="margin-top:8px">Pares</span><div class="coins" id="coins"></div>
+<button class="btn" onclick="rodarBacktest()">↻ Recalcular backtest</button></div>
+
+<div class="card"><h2>📋 Sessão de hoje (todos os pares)</h2><div id="sessao" class="info">Carregando...</div></div>
+<div class="card"><h2>📊 Backtest</h2><div id="bt" class="info">Iniciando...</div></div>
+<div class="card"><h2>🎯 Radar ao vivo (vela fechada, atualiza sozinho)</h2><div id="radar" class="alert">Iniciando...</div></div>
+<div class="info" id="ver">App v5 • automático</div>
+<script src="app.js?v=5"></script>
+</body></html>
+ honesto</title>
 <link rel="stylesheet" href="style.css?v=3"></head><body>
 <div class="card"><h2>⚙️ Controle</h2>
 <div class="g2"><div><span class="lbl">Banca (USDT)</span><input id="banca" class="inp" type="number" value="100"></div>
