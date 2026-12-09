@@ -1,5 +1,5 @@
 var BASE=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT','LINKUSDT','SUIUSDT','PAXGUSDT','NEARUSDT'];
-var sel=JSON.parse(localStorage.getItem('f2_sel')||'null')||{BTCUSDT:1,ETHUSDT:1,SOLUSDT:1,BNBUSDT:1};
+var sel=JSON.parse(localStorage.getItem('f2_sel')||'null')||(function(){var o={};BASE.forEach(function(s){o[s]=1});return o})();
 var timer=null,rodando=false,ultAlerta={};
 var IDS=['banca','risco','smin','rr','fee','slip','dias','maxb','stopdia','modo','ntfy'];
 IDS.forEach(function(i){var v=localStorage.getItem('f2_'+i);if(v!==null)document.getElementById(i).value=v;
@@ -80,32 +80,73 @@ function render(tr,C){
 function push(t,m,tag){var tp=ntfy.value.trim();if(!tp)return;fetch('https://ntfy.sh/'+encodeURIComponent(tp),{method:'POST',headers:{'Title':t,'Tags':tag||'dart','Priority':'high'},body:m}).catch(function(){})}
 function beep(){try{var A=window.AudioContext||window.webkitAudioContext,c=new A(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();o.stop(c.currentTime+.3)}catch(e){}}
 function fmt(v){return v>=100?v.toFixed(2):v>=1?v.toFixed(4):v.toPrecision(5)}
+function hh(ms){return new Date(ms).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+function sessaoPar(v5,P,C,ini){
+ var h=[],ult=-99;
+ for(var i=60;i<v5.length;i++){
+  if(i-ult<12)continue;var g=gatilho(v5,P,i,C.modo);if(!g)continue;ult=i;if(v5[i].t<ini)continue;
+  var p=plano(v5,i,g,C),st='ABERTO',cores=[],fav=0;
+  for(var f=1;f<=C.maxb;f++){var x=v5[i+f];if(!x)break;
+   if(f<=5){var verde=x.c>=x.o,af=(g.lado===1)===verde;cores.push({v:verde,a:af});if(af)fav++}
+   if(st==='ABERTO'){
+    var s1=g.lado===1?x.l<=p.stop:x.h>=p.stop,a1=g.lado===1?x.h>=p.alvo:x.l<=p.alvo;
+    if(s1)st='STOP';else if(a1)st='ALVO'}
+   if(f>=5&&st!=='ABERTO')break}
+  if(st==='ABERTO'&&v5[i+C.maxb])st='TEMPO';
+  h.push({t:v5[i].t,lado:g.lado,setup:g.setup,st:st,cores:cores,fav:fav})}
+ return h}
+function renderSessao(porPar,C,ini){
+ var tot=0,L=0,S=0,W=0,X=0,O=0,somaFav=0,nFav=0,todos=[],linhas='';
+ Object.keys(porPar).forEach(function(s){
+  var h=porPar[s],l=0,sh=0,w=0,x=0,o=0;
+  h.forEach(function(e){e.par=s;todos.push(e);if(e.lado===1)l++;else sh++;
+   if(e.st==='ALVO')w++;else if(e.st==='STOP')x++;else o++;
+   if(e.cores.length){somaFav+=e.fav/e.cores.length*100;nFav++}});
+  tot+=h.length;L+=l;S+=sh;W+=w;X+=x;O+=o;
+  var fe=w+x;
+  linhas+='<tr><td>'+s.replace('USDT','')+'</td><td>'+h.length+'</td><td><span class="pos">'+l+'▲</span> <span class="neg">'+sh+'▼</span></td><td class="pos">'+w+'</td><td class="neg">'+x+'</td><td>'+o+'</td><td>'+(fe?Math.round(w/fe*100)+'%':'--')+'</td></tr>'});
+ var fe=W+X,html='<div class="trade-box"><div class="tbox"><div class="tlbl">SINAIS</div><div class="tval" style="color:#f0b90b">'+tot+'</div><div class="tlbl"><span class="pos">'+L+' alta</span> / <span class="neg">'+S+' baixa</span></div></div>'+
+  '<div class="tbox"><div class="tlbl">DERAM CERTO</div><div class="tval pos">'+W+(fe?' ('+Math.round(W/fe*100)+'%)':'')+'</div><div class="tlbl">'+X+' stops • '+O+' em curso</div></div>'+
+  '<div class="tbox"><div class="tlbl">5 VELAS A FAVOR</div><div class="tval" style="color:#38bdf8">'+(nFav?Math.round(somaFav/nFav):0)+'%</div><div class="tlbl">média pós-sinal</div></div></div>'+
+  '<table style="margin-top:10px"><tr><th>Par</th><th>Sinais</th><th>Lado</th><th>Alvo</th><th>Stop</th><th>Aberto</th><th>Acerto</th></tr>'+linhas+'</table>';
+ todos.sort(function(a,b){return b.t-a.t});
+ html+='<div class="info" style="margin-top:10px">Entradas da sessão (mais recentes primeiro). Quadrados = as 5 velas seguintes: cor real da vela, ✓ a favor, ✗ contra.</div><div class="hist-list">';
+ if(!todos.length)html+='<div class="info">Nenhum sinal desde o início da sessão.</div>';
+ todos.slice(0,80).forEach(function(e){
+  var long=e.lado===1,badge=e.st==='ALVO'?'<b class="pos">✅ ALVO</b>':e.st==='STOP'?'<b class="neg">❌ STOP</b>':e.st==='TEMPO'?'<b style="color:#848e9c">⏱ TEMPO</b>':'<b style="color:#f0b90b">⏳ EM CURSO</b>',q='';
+  for(var k=0;k<5;k++){var c=e.cores[k];q+=c?'<span class="q '+(c.v?'q-g':'q-r')+'">'+(c.a?'✓':'✗')+'</span>':'<span class="q q-n">·</span>'}
+  html+='<div class="hitem '+(long?'h-long':'h-short')+'"><div class="h-top"><span><b>'+hh(e.t+3e5)+'</b> • '+e.par.replace('USDT','')+' <b class="'+(long?'pos':'neg')+'">'+(long?'🟢 LONG (alta)':'🔴 SHORT (baixa)')+'</b></span>'+badge+'</div>'+
+   '<div class="h-bot"><span>'+e.setup+'</span><span>'+q+' ('+e.fav+'/'+e.cores.length+')</span></div></div>'});
+ html+='</div><div class="info">Sessão = desde 00:00 UTC ('+hh(ini)+' no seu horário). ALVO/STOP simulados com os parâmetros acima, entrada na abertura da vela seguinte, custos não descontados aqui.</div>';
+ document.getElementById('sessao').innerHTML=html}
 async function radarCiclo(){
- if(rodando)return;rodando=true;var C=cfg(),cards='',semSinal='',nSig=0;
+ if(rodando)return;rodando=true;var C=cfg(),cards='',semSinal='',nSig=0,porPar={};
+ var d0=new Date(),ini=Date.UTC(d0.getUTCFullYear(),d0.getUTCMonth(),d0.getUTCDate());
  try{var lista=BASE.filter(function(s){return sel[s]});
-  for(var k=0;k<lista.length;k++){var s=lista[k],nome=s.replace('USDT',''),v5=await kl(s,'5m',1000,Date.now()-3*864e5);if(!v5||v5.length<300)continue;
+  for(var k=0;k<lista.length;k++){var s=lista[k],nome=s.replace('USDT',''),v5=await kl(s,'5m',1000,Date.now()-3.4*864e5);if(!v5||v5.length<300){semSinal+='<div class="nosig"><b>'+nome+'</b>: sem dados</div>';continue}
    v5.pop();
    var P=prep(v5),i=v5.length-1,g=gatilho(v5,P,i,C.modo);
+   porPar[s]=sessaoPar(v5,P,C,ini);
    if(g){nSig++;
     var long=g.lado===1,d=g.mr*C.smin,ent=v5[i].c,dp=d/ent,riscoUSD=C.banca*C.risco/100,pos=riscoUSD/dp,alav=Math.max(1,Math.ceil(pos/C.banca));
     var st=ent-g.lado*d,al=ent+g.lado*d*C.rr,custoR=C.custo/dp;
-    var hora=new Date(v5[i].t+3e5).toLocaleTimeString().slice(0,5);
     cards+='<div class="sig '+(long?'sig-long':'sig-short')+'">'+
      '<div class="sig-tit">'+(long?'🟢 LONG (COMPRA / ALTA)':'🔴 SHORT (VENDA / BAIXA)')+' • '+nome+'</div>'+
-     '<div>'+g.setup+' • vela fechada às '+hora+'</div>'+
+     '<div>'+g.setup+' • vela fechada às '+hh(v5[i].t+3e5)+'</div>'+
      '<div class="sig-grid"><div><b>ENTRADA</b>'+fmt(ent)+'</div><div><b>STOP</b>'+fmt(st)+'</div><div><b>ALVO</b>'+fmt(al)+'</div></div>'+
      '<div>Posição: US\( '+pos.toFixed(0)+' • alavancagem ~'+alav+'x • risco US\) '+riscoUSD.toFixed(2)+'</div>'+
      '<div class="info">Custo de taxas = '+custoR.toFixed(2)+'R</div></div>';
     if(ultAlerta[s]!==v5[i].t){ultAlerta[s]=v5[i].t;beep();
-     push((long?'LONG ':'SHORT ')+nome+' ('+g.setup.replace(/[^\x20-\x7E]/g,'')+')',
+     push((long?'LONG ':'SHORT ')+nome+' ('+g.setup+')',
       (long?'COMPRA (ALTA)':'VENDA (BAIXA)')+' '+nome+'\nEntrada ~'+fmt(ent)+'\nStop '+fmt(st)+'\nAlvo '+fmt(al)+'\nPosicao US\( '+pos.toFixed(0)+' (alav ~'+alav+'x)\nRisco US\) '+riscoUSD.toFixed(2),
       long?'green_circle':'red_circle')}}
    else semSinal+='<div class="nosig"><b>'+nome+'</b>: sem sinal</div>'}
-  radar.innerHTML=(nSig?cards:'<div class="nosig">Nenhum sinal na última vela fechada.</div>')+semSinal+'<div class="info">Atualizado '+new Date().toLocaleTimeString()+'</div>'}
+  radar.innerHTML=(nSig?cards:'<div class="nosig">Nenhum sinal na última vela fechada.</div>')+semSinal+'<div class="info">Atualizado '+new Date().toLocaleTimeString()+'</div>';
+  renderSessao(porPar,C,ini)}
  finally{rodando=false}}
 function iniciar(){
  try{
-  document.getElementById('ver').innerText='App v4 • rodando '+new Date().toLocaleTimeString();
+  document.getElementById('ver').innerText='App v5 • rodando '+new Date().toLocaleTimeString();
   rodarBacktest().catch(function(e){bt.innerHTML='Erro: '+e.message});
   radarCiclo().catch(function(e){radar.innerHTML='Erro: '+e.message});
   if(!timer)timer=setInterval(function(){radarCiclo().catch(function(){})},30000);
