@@ -11,3 +11,14 @@ h2{margin:0 0 8px;color:#f0b90b;font-size:1rem}
 table{width:100%;font-size:.78rem;border-collapse:collapse}td,th{padding:4px;text-align:right}td:first-child,th:first-child{text-align:left}
 .pos{color:#0ecb81}.neg{color:#f6465d}.info{font-size:.74rem;color:#848e9c;line-height:1.4;margin-top:6px}
 .alert{padding:12px;border-radius:8px;background:#161a1e;border:1px solid #2b3139;font-size:.85rem;line-height:1.5}
+.sig{border-radius:10px;padding:12px;margin-bottom:10px;line-height:1.6;font-size:.88rem}
+.sig-long{background:rgba(14,203,129,.18);border:2px solid #0ecb81}
+.sig-short{background:rgba(246,70,93,.18);border:2px solid #f6465d}
+.sig-tit{font-size:1.15rem;font-weight:bold;margin-bottom:4px}
+.sig-long .sig-tit{color:#0ecb81}
+.sig-short .sig-tit{color:#f6465d}
+.sig-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0;text-align:center}
+.sig-grid div{background:#161a1e;border-radius:6px;padding:6px 2px;font-size:.78rem}
+.sig-grid b{display:block;font-size:.66rem;color:#848e9c;font-weight:normal}
+.nosig{color:#848e9c;font-size:.8rem;padding:2px 0}
+.nosig b{color:#eaecef}
